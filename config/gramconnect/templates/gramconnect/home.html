@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>GramConnect</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h1 { color: darkgreen; }
+        ul { list-style-type: none; padding-left: 20px; }
+        li { margin: 5px 0; }
+    </style>
+</head>
+<body>
+    <h1>Welcome to GramConnect</h1>
+    <p>This is the homepage.</p>
+
+    <h2>State → District → Block → Panchayat → Village</h2>
+    <ul>
+        {% for state in states %}
+            <li>
+                <strong>{{ state.state_name }}</strong>
+                <ul>
+                    {% for district in state.districts.all %}
+                        <li>
+                            {{ district.district_name }}
+                            <ul>
+                                {% for block in district.blocks.all %}
+                                    <li>
+                                        {{ block.block_name }}
+                                        <ul>
+                                            {% for panchayat in block.panchayats.all %}
+                                                <li>
+                                                    {{ panchayat.panchayat_name }}
+                                                    <ul>
+                                                        {% for village in panchayat.villages.all %}
+                                                            <li>{{ village.village_name }}</li>
+                                                        {% empty %}
+                                                            <li>No villages</li>
+                                                        {% endfor %}
+                                                    </ul>
+                                                </li>
+                                            {% empty %}
+                                                <li>No panchayats</li>
+                                            {% endfor %}
+                                        </ul>
+                                    </li>
+                                {% empty %}
+                                    <li>No blocks</li>
+                                {% endfor %}
+                            </ul>
+                        </li>
+                    {% empty %}
+                        <li>No districts</li>
+                    {% endfor %}
+                </ul>
+            </li>
+        {% empty %}
+            <li>No states found</li>
+        {% endfor %}
+    </ul>
+</body>
+</html>
+
