@@ -1,7 +1,96 @@
+# gramconnect/admin.py (Ensure this is in your application's admin.py file)
+
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.contrib.auth.models import User
+from .models import (
+    State, District, Block, GramPanchayat, Village,
+    Role, Profile, Villager, UserAreaMapping,
+    DocumentType, UserDocument,
+    ComplaintType, Complaint, ComplaintHistory
+)
 
-from .models import State,District, Block, GramPanchayat, Village
+# --- USER MANAGEMENT ADMINS ---
 
+# Inline Profile model with User Admin
+class ProfileInline(admin.StackedInline):
+    model = Profile
+    can_delete = False
+    verbose_name_plural = 'Profile'
+    # Exclude created_on and updated_on if you don't want them editable
+    # fields = ('role', 'phone_number', 'status',) 
+
+# Custom User Admin to include the Profile inline
+class CustomUserAdmin(BaseUserAdmin):
+    inlines = (ProfileInline,)
+    # Optionally add role to the list display if you want:
+    # list_display = BaseUserAdmin.list_display + ('get_role',)
+    
+    # def get_role(self, obj):
+    #     return obj.profile.role.name if hasattr(obj, 'profile') and obj.profile.role else 'N/A'
+    # get_role.short_description = 'Role'
+
+# Re-register UserAdmin
+admin.site.unregister(User)
+admin.site.register(User, CustomUserAdmin)
+
+# Role Admin
+@admin.register(Role)
+class RoleAdmin(admin.ModelAdmin):
+    list_display = ("name", "description", "status")
+    list_filter = ("status",)
+    search_fields = ("name",)
+
+# Villager Admin
+@admin.register(Villager)
+class VillagerAdmin(admin.ModelAdmin):
+    list_display = ("name", "contact_number", "aadhaar_number", "village", "status")
+    search_fields = ("name", "contact_number", "aadhaar_number")
+    list_filter = ("status", "village__panchayat__block__district__state") # Filter by state/location
+
+# User Area Mapping Admin
+@admin.register(UserAreaMapping)
+class UserAreaMappingAdmin(admin.ModelAdmin):
+    list_display = ("user", "state", "district", "block", "panchayat", "is_primary_area")
+    list_filter = ("is_primary_area", "state", "district", "block", "panchayat")
+    search_fields = ("user__username", "user__email")
+
+
+# --- DOCUMENT MANAGEMENT ADMINS ---
+
+@admin.register(DocumentType)
+class DocumentTypeAdmin(admin.ModelAdmin):
+    list_display = ("name", "status", "created_on")
+
+@admin.register(UserDocument)
+class UserDocumentAdmin(admin.ModelAdmin):
+    list_display = ("user", "document_type", "upload_date", "is_verified", "verified_by", "verification_date")
+    list_filter = ("is_verified", "document_type")
+    search_fields = ("user__username", "document_type__name")
+
+
+# --- COMPLAINT MANAGEMENT ADMINS ---
+
+@admin.register(ComplaintType)
+class ComplaintTypeAdmin(admin.ModelAdmin):
+    list_display = ("name", "status", "created_on")
+    search_fields = ("name",)
+
+@admin.register(Complaint)
+class ComplaintAdmin(admin.ModelAdmin):
+    list_display = ("id", "title", "villager", "complaint_type", "submission_date", "current_status", "assigned_to")
+    list_filter = ("current_status", "complaint_type", "assigned_to")
+    search_fields = ("title", "description", "villager__name")
+    readonly_fields = ("submission_date",)
+
+@admin.register(ComplaintHistory)
+class ComplaintHistoryAdmin(admin.ModelAdmin):
+    list_display = ("complaint", "timestamp", "status_change", "changed_by")
+    list_filter = ("status_change", "changed_by")
+    search_fields = ("complaint__title", "comment")
+
+
+# --- ADMINISTRATIVE HIERARCHY ADMINS (Your Original Code) ---
 
 # State Admin
 @admin.register(State)
